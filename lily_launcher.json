@@ -1,0 +1,18 @@
+{
+	"Product developments": {
+		"name": "Lily Py Unit Test",
+		"icon": "folder.png",
+		"items": [
+			{
+				"name": "Project folder",
+				"icon": "folder.png",
+				"command": "C:\\Workspace\\git_projects\\lily_py_unit_test"
+			},
+			{
+				"name": "Code",
+				"icon": "code.png",
+				"command": "C:\\Workspace\\git_projects\\lily_py_unit_test\\lily_py_unit_test.code-workspace"
+			}
+		]
+	}
+}
