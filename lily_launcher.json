@@ -9,8 +9,8 @@
 				"command": "C:\\Workspace\\git_projects\\lily_py_unit_test"
 			},
 			{
-				"name": "Code",
-				"icon": "code.png",
+				"name": "VS Code",
+				"icon": "vs_code.png",
 				"command": "C:\\Workspace\\git_projects\\lily_py_unit_test\\lily_py_unit_test.code-workspace"
 			}
 		]
