@@ -19,7 +19,10 @@ def run_unit_tests():
         "create_html_report": True,
         "open_in_browser": True,
         "run_first": "TestEnvironmentSetup",
-        "run_last": "TestEnvironmentCleanup"
+        "run_last": "TestEnvironmentCleanup",
+        "coverage_enable": True,
+        "coverage_source": ["src/lily_unit_test"],
+        "coverage_omit": ["*/__init__.py"]
     }
 
     TestRunner.run(os.path.join(root_path, "test_suites"), options)
