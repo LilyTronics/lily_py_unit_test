@@ -13,7 +13,7 @@
 		"files.insertFinalNewline": true,
     	"files.trimFinalNewlines": true,
 		"terminal.integrated.env.windows": {
-			"PYTHONPATH": "${workspaceFolder}"
+			"PYTHONPATH": "${workspaceFolder};${workspaceFolder}/src"
 		},
 		"workbench.tree.enableStickyScroll": false
 	}
