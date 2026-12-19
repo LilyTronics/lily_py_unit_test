@@ -66,24 +66,37 @@ def _generate_test_suite_results(test_suite_key, log_messages):
     time_format = Logger.TIME_STAMP_FORMAT.split(".", maxsplit=1)[0]
 
     test_name = test_suite_key.split("_")[-1]
-    test_start = log_messages[0].split("|")[0].split(".")[0]
-    test_end = log_messages[-1].split("|")[0].split(".")[0]
-    if "PASSED" in log_messages[-1]:
-        test_result = "PASSED"
+    if "_TestCoverage" in test_suite_key:
+        test_result = "INFO"
+        duration = ""
     else:
-        test_result = "FAILED"
+        test_start = log_messages[0].split("|")[0].split(".")[0]
+        test_end = log_messages[-1].split("|")[0].split(".")[0]
+        if "PASSED" in log_messages[-1]:
+            test_result = "PASSED"
+        else:
+            test_result = "FAILED"
 
-    start = datetime.strptime(test_start, time_format)
-    end = datetime.strptime(test_end, time_format)
-    duration = end - start
+        start = datetime.strptime(test_start, time_format)
+        end = datetime.strptime(test_end, time_format)
+        duration = end - start
 
     output = f'<div class="test-suite {test_result.lower()}">'
     output += '<span class="expand" title="Show/hide log messages" '
     output += f'id="button_{test_suite_key}" '
     output += f'onclick="show_log(\'{test_suite_key}\')">&plus;</span> '
-    output += f"{test_name}: {test_result} ({duration})</div>\n"
+    output += f"{test_name}: {test_result} "
+    if duration != "":
+        output += f"({duration})"
+    output += "</div>\n"
     output += f'<div class="log-messages" style="display:none" id="log_{test_suite_key}">\n'
     for log_message in log_messages:
+
+        if "_TestCoverage" in test_suite_key:
+            # level = "info"
+            if log_message.startswith("-"):
+                continue
+            log_message = f"| INFO   | {log_message}"
         level = "debug"
         parts = log_message.split("|")
         if len(parts) > 1:
@@ -101,6 +114,7 @@ def _generate_test_suite_results(test_suite_key, log_messages):
 if __name__ == "__main__":
 
     import time
+    import webbrowser
 
     # Generate some report data
     dummy_report_data = {}
@@ -153,5 +167,24 @@ if __name__ == "__main__":
     tr_logger.shutdown()
     dummy_report_data["1_TestRunner"] = tr_logger.get_log_messages()
 
+    dummy_report_data["4_TestCoverage"] = [
+        "Name                                                               Stmts   Miss Branch "
+        "BrPart  Cover   Missing",
+        "---------------------------------------------------------------------------------------"
+        "-----------------------",
+        "src\\lily_unit_test\\logger.py                                          89     49     16 "
+        "     1    49%   5-58",
+        "src\\lily_unit_test\\test_runner.py                                    151    129     46 "
+        "     1    13%   6-98",
+        "src\\lily_unit_test\\test_suite.py                                     129     37     38 "
+        "     9    71%   5-26",
+        "---------------------------------------------------------------------------------------"
+        "-----------------------",
+        "TOTAL                                                                700    480    178 "
+        "    16    32%",
+    ]
+
     with open("test_report.html", "w", encoding="utf-8") as fp_out:
         fp_out.write(generate_html_report(dummy_report_data))
+
+    webbrowser.open("test_report.html")
