@@ -8,7 +8,9 @@ import os
 import sys
 import webbrowser
 
+from coverage import Coverage
 from datetime import datetime
+from io import StringIO
 from lily_unit_test.html_report import generate_html_report
 from lily_unit_test.logger import Logger
 from lily_unit_test.test_settings import TestSettings
@@ -35,7 +37,10 @@ class TestRunner:
             "include_test_suites": [],
             "exclude_test_suites": [],
             "run_first": None,
-            "run_last": None
+            "run_last": None,
+            "coverage_enable": False,
+            "coverage_source": [],
+            "coverage_omit": []
         }
         if options is not None:
             for key in options:
@@ -93,31 +98,59 @@ class TestRunner:
         return found_test_suites
 
     @classmethod
-    def _write_log_messages_to_file(cls, report_path, time_stamp, filename, logger):
+    def _write_log_messages_to_file(cls, report_path, time_stamp, filename, messages):
         output_path = os.path.join(report_path, time_stamp)
         if not os.path.isdir(output_path):
             os.makedirs(output_path)
-
         with open(os.path.join(str(output_path), filename), "w", encoding="utf-8") as fp:
-            fp.writelines(map(lambda x: f"{x}\n", logger.get_log_messages()))
+            fp.writelines(map(lambda x: f"{x}\n", messages))
 
     @classmethod
     def _run_test_suites(cls, test_suites_to_run, report_data, time_stamp, options):
         n_test_suites_passed = 0
+        coverage_report_text = ""
         report_name_format = f"{{:0{len(str(len(test_suites_to_run)))}d}}_{{}}"
         logger = Logger(False)
         if len(test_suites_to_run) > 0:
-            logger.info("Run {n} test suites from folder: "
-                        "{path}".format(n=len(test_suites_to_run),
-                                        path=options["test_suites_path"]))
-            for i, test_suite in enumerate(test_suites_to_run):
-                ts = test_suite(options["report_folder"])
-                n_test_suites_passed += cls._run_test_suite(ts, logger)
-                report_id = report_name_format.format(i + 2, test_suite.__name__)
-                report_data[report_id] = ts.log.get_log_messages()
-                if not options["no_log_files"]:
-                    cls._write_log_messages_to_file(options["report_folder"], time_stamp,
-                                                    f"{report_id}.txt", ts.log)
+            try:
+                if options["coverage_enable"]:
+                    cov = Coverage(
+                        source=options["coverage_source"],
+                        branch=True,
+                        omit=options["coverage_omit"]
+                    )
+                    cov.start()
+                logger.info("Run {n} test suites from folder: "
+                            "{path}".format(n=len(test_suites_to_run),
+                                            path=options["test_suites_path"]))
+                for i, test_suite in enumerate(test_suites_to_run):
+                    ts = test_suite(options["report_folder"])
+                    n_test_suites_passed += cls._run_test_suite(ts, logger)
+                    report_id = report_name_format.format(i + 2, test_suite.__name__)
+                    report_data[report_id] = ts.log.get_log_messages()
+                    if not options["no_log_files"]:
+                        cls._write_log_messages_to_file(
+                            options["report_folder"], time_stamp, f"{report_id}.txt",
+                            ts.log.get_log_messages()
+                        )
+            finally:
+                if options["coverage_enable"]:
+                    cov.stop()
+
+                    # Write coverage report to the buffer (no show missing)
+                    output = StringIO()
+                    cov.report(file=output)
+                    coverage_report = output.getvalue().strip()
+                    logger.empty_line()
+                    logger.info("Test coverage report:")
+                    logger.info(coverage_report)
+
+                    # Get data for writing the coverage report to a file (include show missing)
+                    output.seek(0)
+                    output.truncate(0)
+                    cov.report(file=output, show_missing=True)
+                    coverage_report_text = output.getvalue().strip()
+
         else:
             logger.info("No test suites found in folder: {path}".format(
                 path=options["test_suites_path"]))
@@ -134,9 +167,16 @@ class TestRunner:
 
         report_id = report_name_format.format(1, "TestRunner")
         report_data[report_id] = logger.get_log_messages()
+
         if not options["no_log_files"]:
             cls._write_log_messages_to_file(options["report_folder"], time_stamp,
-                                            f"{report_id}.txt", logger)
+                                            f"{report_id}.txt", logger.get_log_messages())
+            if coverage_report_text != "":
+                report_id = report_name_format.format(len(report_data.keys()) + 1, "TestCoverage")
+                messages = coverage_report_text.split("\n")
+                cls._write_log_messages_to_file(options["report_folder"], time_stamp,
+                                                f"{report_id}.txt", messages)
+                report_data[report_id] = messages
         logger.shutdown()
 
         return len(test_suites_to_run) == n_test_suites_passed
@@ -197,6 +237,11 @@ class TestRunner:
         | exclude_test_suites | []                       | Skip the test suites in this list.
         | run_first           | None                     | Run this test suite first.
         | run_last            | None                     | Run this test suite last.
+        | coverage_enable     | False                    | Include test coverage in the reporting.
+        | coverage_source     | []                       | A list of package or directory names,
+                                                         | the source to measure during execution.
+        | coverage_omit       | []                       | A list of file name patterns,
+                                                         | the files to leave out of measurement.
         ===================== ========================== ===========================================
 
         Not all keys have to present, you can omit keys. For the missing keys, defaults are used.
@@ -268,6 +313,23 @@ class TestRunner:
             }
             TestRunner.run(".", options)
 
+        Example: running with coverage enabled
+
+        .. code-block:: python
+
+            from lily_unit_test import TestRunner, TestSuite
+
+            class MyTestSuite(TestSuite):
+                # some test stuff
+
+            # options for the test runner:
+            options = {
+                "coverage_enable": True,
+                "coverage_source": ["src"],             # folder where the sources are
+                "coverage_omit": ["*/__init__.py"]      # don't include __init__.py files anywhere
+            }
+            TestRunner.run(".", options)
+
         Because the options are in a dictionary, they can be easily read from a JSON file.
 
         .. code-block:: python
@@ -288,7 +350,7 @@ class TestRunner:
         report_data = {}
         test_run_result = cls._run_test_suites(test_suites_to_run, report_data, time_stamp, options)
 
-        if options.get("create_html_report", False):
+        if options["create_html_report"]:
             html_output = generate_html_report(report_data)
             filename = os.path.join(options["report_folder"], f"{time_stamp}_TestRunner.html")
             if not os.path.isdir(options["report_folder"]):
@@ -296,7 +358,7 @@ class TestRunner:
             with open(filename, "w", encoding="utf-8") as fp:
                 fp.write(html_output)
 
-            if options.get("open_in_browser", False):
+            if options["open_in_browser"]:
                 webbrowser.open(filename)
 
         return test_run_result
