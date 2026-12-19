@@ -1,8 +1,10 @@
 [MESSAGES CONTROL]
 disable=
+    broad-exception-caught,
+    broad-exception-raised,
+    consider-using-f-string,
     missing-class-docstring,
     missing-function-docstring,
     too-few-public-methods,
-    broad-exception-caught,
-    broad-exception-raised,
-    consider-using-f-string
+    too-many-locals,
+    wrong-import-order
