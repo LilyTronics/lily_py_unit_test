@@ -8,6 +8,7 @@ This package has the following features:
 - Test runner that scans all Python files in your project for test suites and executes them.
 - Single page HTML report: `test report latest release <https://htmlpreview.github.io/?https://github.com/LilyTronics/lily-py-unit-test/blob/main/lily_unit_test_reports/20240924_151002_Test_Report_latest.html>`_.
 - Text log file of every test suite that was executed.
+- Test coverage overview in text report and included in the HTML report
 
 The package is available on `PyPi <https://pypi.org/project/lily-unit-test>`_.
 
@@ -97,4 +98,4 @@ The test runner scans the folder recursively for Python files containing a test 
     :target: https://pepy.tech/project/lily-unit-test
     :alt: Downloads per month
 
-Created and owned by Danny van der Pol, `LilyTronics <https://lilytronics.nl>`_
+Created and owned by `LilyTronics <https://lilytronics.nl>`_

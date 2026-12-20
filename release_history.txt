@@ -1,5 +1,9 @@
 This file contains all the release notes
 
+* 20261220: V1.11.0
+  * Added test coverage overview in text report and HTML report.
+  * Support only from Python 3.11 and higher.
+
 * 20260331: V1.10.0
   * Only Python 3.12 was properly supported. Now version from Python 3.10 are supported.
 

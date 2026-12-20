@@ -34,3 +34,4 @@ coverage
 pylint
 twine
 sphinx
+sphinx-rtd-theme
